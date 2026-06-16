@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate moved.tf entries from terraform.tfvars map keys."""
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -40,7 +41,7 @@ def legacy_name(key: str) -> str:
     may not start with a digit. This mirrors the legacy resource naming used
     before resources were collected into a ``for_each`` map.
     """
-    normalized = re.sub(r"[^A-Za-z0-9_]", "_", key).replace("-", "_")
+    normalized = re.sub(r"[^A-Za-z0-9_]", "_", key)
     if normalized and normalized[0].isdigit():
         normalized = "_" + normalized
     return normalized
@@ -60,8 +61,11 @@ def expected_moves(tfvars: dict) -> set[tuple[str, str]]:
 
 
 MOVED_BLOCK_RE = re.compile(
-    r"moved\s*\{\s*from\s*=\s*(?P<from>\S+)\s*to\s*=\s*(?P<to>\S+?)\s*\}",
-    re.DOTALL,
+    r"^\s*moved\s*\{\s*"
+    r"from\s*=\s*(?P<from>[^\s\}]+)\s+"
+    r"to\s*=\s*(?P<to>[^\s\}]+)\s*"
+    r"\}",
+    re.MULTILINE | re.DOTALL,
 )
 
 
@@ -81,6 +85,12 @@ def format_move(from_addr: str, to_addr: str) -> str:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Generate moved.tf entries.")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Print changes without writing."
+    )
+    args = parser.parse_args()
+
     tfvars = load_tfvars(TFVARS_PATH)
     expected = expected_moves(tfvars)
     existing = existing_moves(MOVED_TF_PATH)
@@ -89,19 +99,30 @@ def main() -> int:
     stale = existing - expected
 
     if missing:
-        print(f"Appending {len(missing)} missing moved block(s) to {MOVED_TF_PATH}")
-        with MOVED_TF_PATH.open("a", encoding="utf-8") as fh:
-            for from_addr, to_addr in sorted(missing):
-                fh.write(format_move(from_addr, to_addr))
+        if args.dry_run:
+            print("Would append the following moved blocks:")
+        else:
+            print(f"Appending {len(missing)} missing moved block(s) to {MOVED_TF_PATH}")
+        for from_addr, to_addr in sorted(missing):
+            print(format_move(from_addr, to_addr), end="")
+        if not args.dry_run:
+            with MOVED_TF_PATH.open("a", encoding="utf-8") as fh:
+                if MOVED_TF_PATH.is_file() and MOVED_TF_PATH.stat().st_size > 0:
+                    fh.seek(0, 2)
+                    fh.seek(-1, 2)
+                    if fh.read(1) != "\n":
+                        fh.write("\n")
+                for from_addr, to_addr in sorted(missing):
+                    fh.write(format_move(from_addr, to_addr))
     else:
-        print(f"No missing moved blocks in {MOVED_TF_PATH}")
+        print("No missing moved blocks.")
 
     if stale:
         print("\nWARNING: The following moved blocks may be stale:", file=sys.stderr)
         for from_addr, to_addr in sorted(stale):
             print(f"  from = {from_addr}\n  to   = {to_addr}", file=sys.stderr)
 
-    return 0
+    return 1 if stale else 0
 
 
 if __name__ == "__main__":
