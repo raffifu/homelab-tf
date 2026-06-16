@@ -1,0 +1,21 @@
+# Terraform/OpenTofu state and local cache
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.tfstate.lock.info
+crash.log
+crash.*.log
+
+# Provider lockfile should be committed for reproducible builds.
+# .terraform.lock.hcl
+
+# Sensitive variable files and env files
+*.tfvars
+*.tfvars.json
+.env
+
+# Override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json

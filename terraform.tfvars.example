@@ -1,0 +1,41 @@
+proxmox_endpoint = "https://<YOUR_PROXMOX_IP>:8006/"
+proxmox_insecure = true
+node_name        = "pve"
+
+# This is set via TF_VAR_ssh_public_key environment variable in production.
+# It is left empty here as an example only.
+ssh_public_key = ""
+
+container = {
+  vm_id        = 444
+  hostname     = "debian-container"
+  description  = "Managed by Terraform"
+  unprivileged = true
+  nesting      = true
+  bridge       = "vmbr0"
+  vlan_id      = 10
+  firewall     = true
+  datastore_id = "local-lvm"
+  disk_size    = 4
+  os_type      = "debian"
+}
+
+download_files = {
+  debian_13_20260601_qcow2 = {
+    content_type       = "import"
+    datastore_id       = "local"
+    file_name          = "debian-13-generic-amd64-20260601-2496.qcow2"
+    url                = "https://cloud.debian.org/images/cloud/trixie/20260601-2496/debian-13-generic-amd64-20260601-2496.qcow2"
+    checksum           = "97675b27e69153002c4e13644e36200c8f9067f661dca00918c54f1cacbdb88d4bff8c0fbf5cf5d63a0397bdf0cc472d7a6372bae5281bf7ced756249c10f8a2"
+    checksum_algorithm = "sha512"
+  }
+
+  debian_trixie_lxc = {
+    content_type       = "vztmpl"
+    datastore_id       = "local"
+    file_name          = "debian_trixie_20260615.tar.xz"
+    url                = "https://images.linuxcontainers.org/images/debian/trixie/amd64/cloud/20260615_05:24/rootfs.tar.xz"
+    checksum           = "96a2aea81e56d59667372f5fb92256f176c9d23ed2d9b2834eae539585968367"
+    checksum_algorithm = "sha256"
+  }
+}
