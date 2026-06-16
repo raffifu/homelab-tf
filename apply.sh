@@ -1,7 +1,9 @@
-#!/usr/bin/env bash
+#! /usr/bin/env nix-shell
+#! nix-shell -i bash -p hcl2json
+
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR=$(pwd)
 
 if [ ! -f "${SCRIPT_DIR}/terraform.tfvars" ]; then
   echo "ERROR: terraform.tfvars not found in ${SCRIPT_DIR}" >&2
@@ -13,8 +15,13 @@ if [ ! -f "${SCRIPT_DIR}/.env" ]; then
   exit 1
 fi
 
+echo "==> Parsing terraform.tfvars"
+hcl2json "${SCRIPT_DIR}/terraform.tfvars" > "${SCRIPT_DIR}/terraform.tfvars.json"
+
 echo "==> Generating moved.tf"
-python3 "${SCRIPT_DIR}/scripts/generate_moved.py"
+${SCRIPT_DIR}/scripts/generate_moved.py
+
+rm "${SCRIPT_DIR}/terraform.tfvars.json"
 
 echo "==> Running tofu plan && tofu apply"
 source "${SCRIPT_DIR}/.env"

@@ -1,15 +1,15 @@
-#!/usr/bin/env python3
+#! /usr/bin/env nix-shell
+#! nix-shell -i python3 -p python3
 """Generate moved.tf entries from terraform.tfvars map keys."""
 
 import argparse
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-TFVARS_PATH = REPO_ROOT / "terraform.tfvars"
+TFVARS_PATH = REPO_ROOT / "terraform.tfvars.json"
 MOVED_TF_PATH = REPO_ROOT / "moved.tf"
 
 RESOURCE_TYPES = {
@@ -23,25 +23,9 @@ def load_tfvars(path: Path) -> dict:
         print(f"ERROR: {path} not found", file=sys.stderr)
         sys.exit(1)
 
-    try:
-        result = subprocess.run(
-            ["hcl2json", str(path)],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-    except FileNotFoundError:
-        print(
-            "ERROR: hcl2json is not available. "
-            "On NixOS run: nix-shell -p hcl2json",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    except subprocess.CalledProcessError as exc:
-        print(f"ERROR: hcl2json failed:\n{exc.stderr}", file=sys.stderr)
-        sys.exit(1)
-
-    return json.loads(result.stdout)
+    with open(path, "r") as f:
+        tfvars = f.read()
+        return json.loads(tfvars)
 
 
 def legacy_name(key: str) -> str:
@@ -113,17 +97,17 @@ def main() -> int:
             print("Would append the following moved blocks:")
         else:
             print(f"Appending {len(missing)} missing moved block(s) to {MOVED_TF_PATH}")
+
         for from_addr, to_addr in sorted(missing):
             print(format_move(from_addr, to_addr), end="")
+
         if not args.dry_run:
-            with MOVED_TF_PATH.open("a", encoding="utf-8") as fh:
-                if MOVED_TF_PATH.is_file() and MOVED_TF_PATH.stat().st_size > 0:
-                    fh.seek(0, 2)
-                    fh.seek(-1, 2)
-                    if fh.read(1) != "\n":
-                        fh.write("\n")
+            with open(MOVED_TF_PATH, "a") as f:
+                f.write("\n")
+
                 for from_addr, to_addr in sorted(missing):
-                    fh.write(format_move(from_addr, to_addr))
+                    f.write(format_move(from_addr, to_addr))
+
     else:
         print("No missing moved blocks.")
 
