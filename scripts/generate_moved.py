@@ -2,19 +2,11 @@
 """Generate moved.tf entries from terraform.tfvars map keys."""
 
 import argparse
+import json
 import re
+import subprocess
 import sys
 from pathlib import Path
-
-try:
-    import hcl2
-except ImportError as exc:
-    print(
-        "ERROR: python-hcl2 is not available. "
-        "On NixOS run: nix-shell -p python312Packages.python-hcl2",
-        file=sys.stderr,
-    )
-    raise
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TFVARS_PATH = REPO_ROOT / "terraform.tfvars"
@@ -30,8 +22,26 @@ def load_tfvars(path: Path) -> dict:
     if not path.is_file():
         print(f"ERROR: {path} not found", file=sys.stderr)
         sys.exit(1)
-    with path.open("r", encoding="utf-8") as fh:
-        return hcl2.load(fh)
+
+    try:
+        result = subprocess.run(
+            ["hcl2json", str(path)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except FileNotFoundError:
+        print(
+            "ERROR: hcl2json is not available. "
+            "On NixOS run: nix-shell -p hcl2json",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    except subprocess.CalledProcessError as exc:
+        print(f"ERROR: hcl2json failed:\n{exc.stderr}", file=sys.stderr)
+        sys.exit(1)
+
+    return json.loads(result.stdout)
 
 
 def legacy_name(key: str) -> str:

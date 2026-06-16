@@ -50,6 +50,9 @@ https://registry.terraform.io/providers/bpg/proxmox/latest/docs
 5. Ask the user before running `tofu apply` or any state-modifying command.
 6. Do not perform destructive operations without explicit confirmation.
 
+Alternatively, run `./script.sh` to regenerate `moved.tf` and apply changes in one step
+(after ensuring `terraform.tfvars` and `.env` are present).
+
 ## Proxmox-specific notes
 
 - `node_name` defaults to `"pve"`.
