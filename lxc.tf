@@ -1,17 +1,19 @@
-resource "proxmox_virtual_environment_container" "debian_container" {
-  description = var.container.description
+resource "proxmox_virtual_environment_container" "this" {
+  for_each = var.containers
+
+  description = each.value.description
 
   node_name = var.node_name
-  vm_id     = var.container.vm_id
+  vm_id     = each.value.vm_id
 
-  unprivileged = var.container.unprivileged
+  unprivileged = each.value.unprivileged
 
   features {
-    nesting = var.container.nesting
+    nesting = each.value.nesting
   }
 
   initialization {
-    hostname = var.container.hostname
+    hostname = each.value.hostname
 
     ip_config {
       ipv4 {
@@ -20,25 +22,25 @@ resource "proxmox_virtual_environment_container" "debian_container" {
     }
 
     user_account {
-      keys = [var.ssh_public_key]
+      keys = each.value.ssh_public_key != null ? [each.value.ssh_public_key] : []
     }
   }
 
   network_interface {
-    bridge       = var.container.bridge
+    bridge       = each.value.bridge
     name         = "eth0"
     host_managed = true
-    vlan_id      = var.container.vlan_id
-    firewall     = var.container.firewall
+    vlan_id      = each.value.vlan_id
+    firewall     = each.value.firewall
   }
 
   disk {
-    datastore_id = var.container.datastore_id
-    size         = var.container.disk_size
+    datastore_id = each.value.datastore_id
+    size         = each.value.disk_size
   }
 
   operating_system {
-    template_file_id = proxmox_download_file.this["debian_trixie_lxc"].id
-    type             = var.container.os_type
+    template_file_id = each.value.template_file_id
+    type             = each.value.os_type
   }
 }

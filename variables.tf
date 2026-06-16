@@ -21,27 +21,23 @@ variable "node_name" {
   default     = "pve"
 }
 
-variable "ssh_public_key" {
-  description = "SSH public key injected into the container's root account"
-  type        = string
-  sensitive   = true
-}
-
-variable "container" {
-  description = "LXC container configuration"
-  type = object({
-    vm_id        = number
-    hostname     = string
-    description  = optional(string, "Managed by Terraform")
-    unprivileged = optional(bool, true)
-    nesting      = optional(bool, true)
-    bridge       = optional(string, "vmbr0")
-    vlan_id      = optional(number)
-    firewall     = optional(bool, true)
-    datastore_id = optional(string, "local-lvm")
-    disk_size    = optional(number, 4)
-    os_type      = optional(string, "debian")
-  })
+variable "containers" {
+  description = "Map of LXC container configurations, keyed by an arbitrary name"
+  type = map(object({
+    vm_id            = number
+    hostname         = string
+    description      = optional(string, "Managed by Terraform")
+    unprivileged     = optional(bool, true)
+    nesting          = optional(bool, true)
+    bridge           = optional(string, "vmbr0")
+    vlan_id          = optional(number, 10)
+    firewall         = optional(bool, true)
+    datastore_id     = optional(string, "local-lvm")
+    disk_size        = optional(number, 4)
+    template_file_id = string
+    os_type          = string
+    ssh_public_key   = optional(string)
+  }))
 }
 
 variable "download_files" {

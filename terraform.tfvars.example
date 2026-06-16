@@ -2,22 +2,22 @@ proxmox_endpoint = "https://<YOUR_PROXMOX_IP>:8006/"
 proxmox_insecure = true
 node_name        = "pve"
 
-# This is set via TF_VAR_ssh_public_key environment variable in production.
-# It is left empty here as an example only.
-ssh_public_key = ""
-
-container = {
-  vm_id        = 444
-  hostname     = "debian-container"
-  description  = "Managed by Terraform"
-  unprivileged = true
-  nesting      = true
-  bridge       = "vmbr0"
-  vlan_id      = 10
-  firewall     = true
-  datastore_id = "local-lvm"
-  disk_size    = 4
-  os_type      = "debian"
+containers = {
+  debian-container = {
+    vm_id            = 444
+    hostname         = "debian-container"
+    description      = "Managed by Terraform"
+    unprivileged     = true
+    nesting          = true
+    bridge           = "vmbr0"
+    vlan_id          = 10
+    firewall         = true
+    datastore_id     = "local-lvm"
+    disk_size        = 4
+    template_file_id = "local:vztmpl/debian_trixie_20260615.tar.xz"
+    os_type          = "debian"
+    ssh_public_key   = """"
+  }
 }
 
 download_files = {
