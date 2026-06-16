@@ -33,13 +33,26 @@ def load_tfvars(path: Path) -> dict:
         return hcl2.load(fh)
 
 
+def legacy_name(key: str) -> str:
+    """Normalize a map key into a valid Terraform bare identifier.
+
+    Terraform identifiers may contain letters, digits, and underscores, and
+    may not start with a digit. This mirrors the legacy resource naming used
+    before resources were collected into a ``for_each`` map.
+    """
+    normalized = re.sub(r"[^A-Za-z0-9_]", "_", key).replace("-", "_")
+    if normalized and normalized[0].isdigit():
+        normalized = "_" + normalized
+    return normalized
+
+
 def expected_moves(tfvars: dict) -> set[tuple[str, str]]:
     moves: set[tuple[str, str]] = set()
     for var_name, resource_type in RESOURCE_TYPES.items():
         for key in tfvars.get(var_name, {}):
             moves.add(
                 (
-                    f"{resource_type}.{key}",
+                    f"{resource_type}.{legacy_name(key)}",
                     f'{resource_type}.this["{key}"]',
                 )
             )
