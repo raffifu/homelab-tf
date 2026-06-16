@@ -66,3 +66,4 @@ Alternatively, run `./script.sh` to regenerate `moved.tf` and apply changes in o
 - Do not assume the default Proxmox node when defining resources.
 - Ensure every container has a unique `vm_id`.
 - Run `tofu plan` before every `tofu apply`.
+- Do not commit `docs/superpowers`
